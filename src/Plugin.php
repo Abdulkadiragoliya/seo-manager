@@ -57,7 +57,7 @@ class Plugin extends BasePlugin
     public static ?self $instance = null;
 
     public string $handle = 'seo-manager';
-    public string $version = '1.0.0';
+    public string $version = '1.0.1';
     public string $schemaVersion = '1.0.0';
     public bool $hasCpSection = true;
     public bool $hasCpSettings = true;
