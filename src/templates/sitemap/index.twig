@@ -1,0 +1,63 @@
+{% extends "_layouts/cp" %}
+
+{% set title = "XML Sitemap Management" %}
+{% set selectedSubnavItem = 'sitemap' %}
+
+{% block content %}
+    {% include "seo-manager/_includes/styles" %}
+
+    <div class="seo-card">
+        <h2 style="font-size: 16px; font-weight: 600; margin-bottom: 12px;">XML Sitemap Status</h2>
+        <p style="font-size: 13px; color: #64748b; margin-bottom: 16px;">
+            The XML sitemap is automatically generated following Google's Sitemaps 0.9 protocol. Eligible live entries are included with &lt;lastmod&gt; timestamps, while entries marked <code>noindex</code> or excluded in field settings are automatically omitted.
+        </p>
+
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <strong>Sitemap URL:</strong>
+                    <a href="{{ sitemapUrl }}" target="_blank" style="margin-left: 8px; color: #2563eb;">{{ sitemapUrl }} &UpperRightArrow;</a>
+                </div>
+                <div>
+                    {% if settings.enableSitemap %}
+                        <span class="seo-badge seo-badge-success">Enabled</span>
+                    {% else %}
+                        <span class="seo-badge seo-badge-neutral">Disabled</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 10px;">Site-Specific Sitemaps</h3>
+        <div class="seo-table-container">
+            <table class="seo-table">
+                <thead>
+                    <tr>
+                        <th>Site</th>
+                        <th>Handle</th>
+                        <th>Direct Sitemap URL</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for site in sites %}
+                        {% set siteBase = site.getBaseUrl()|trim('/', 'right') %}
+                        {% set directUrl = siteBase ~ '/sitemap-' ~ site.handle ~ '.xml' %}
+                        <tr>
+                            <td><strong>{{ site.name }}</strong></td>
+                            <td><code>{{ site.handle }}</code></td>
+                            <td>
+                                <a href="{{ directUrl }}" target="_blank">{{ directUrl }} &UpperRightArrow;</a>
+                            </td>
+                            <td><span class="seo-badge seo-badge-success">Active</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div style="margin-top: 20px;">
+            <a href="{{ cpUrl('seo-manager/settings') }}" class="btn">Configure Sitemap Settings</a>
+        </div>
+    </div>
+{% endblock %}

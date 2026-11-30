@@ -1,0 +1,71 @@
+{% extends "_layouts/cp" %}
+
+{% set title = "SEO Metadata Management" %}
+{% set selectedSubnavItem = 'metadata' %}
+
+{% block content %}
+    {% include "seo-manager/_includes/styles" %}
+
+    <div class="seo-card">
+        <form method="get" class="seo-actions-bar">
+            <input type="text" name="search" value="{{ search }}" class="seo-search-input" placeholder="Search entries by title...">
+            <div style="display: flex; gap: 8px;">
+                <select name="sectionId" onchange="this.form.submit()">
+                    <option value="">All Sections</option>
+                    {% for sec in sections %}
+                        <option value="{{ sec.id }}" {{ sectionId == sec.id ? 'selected' : '' }}>{{ sec.name }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn">Filter</button>
+            </div>
+        </form>
+
+        {% if rows|length %}
+            <div class="seo-table-container">
+                <table class="seo-table">
+                    <thead>
+                        <tr>
+                            <th>Entry</th>
+                            <th>SEO Title</th>
+                            <th>Meta Description</th>
+                            <th>Robots</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                            <tr>
+                                <td>
+                                    <strong>{{ row.entry.title }}</strong><br>
+                                    <small style="color: #64748b;">{{ row.entry.url ?? '/' }}</small>
+                                </td>
+                                <td>
+                                    <span style="font-size: 13px;">{{ row.resolved.title }}</span>
+                                </td>
+                                <td>
+                                    <span style="font-size: 12px; color: #475569;">{{ row.resolved.description|length > 70 ? (row.resolved.description|slice(0, 70) ~ '...') : row.resolved.description }}</span>
+                                </td>
+                                <td>
+                                    <span class="seo-badge {{ 'noindex' in row.resolved.robots ? 'seo-badge-danger' : 'seo-badge-neutral' }}">{{ row.resolved.robots }}</span>
+                                </td>
+                                <td>
+                                    {% if row.isCustom %}
+                                        <span class="seo-badge seo-badge-success">Custom</span>
+                                    {% else %}
+                                        <span class="seo-badge seo-badge-info">Fallback</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ row.entry.getCpEditUrl() }}" class="btn small">Edit Entry</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p style="color: #64748b; font-size: 13px;">No entries found matching criteria.</p>
+        {% endif %}
+    </div>
+{% endblock %}

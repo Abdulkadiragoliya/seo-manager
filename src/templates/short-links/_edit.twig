@@ -1,0 +1,69 @@
+{% extends "_layouts/cp" %}
+
+{% set title = isNew ? "Create Short Link" : "Edit Short Link" %}
+{% set selectedSubnavItem = 'short-links' %}
+
+{% block content %}
+    {% include "seo-manager/_includes/styles" %}
+
+    <div class="seo-card" style="max-width: 700px;">
+        <form method="post" action="{{ actionUrl('seo-manager/short-links/save') }}">
+            {{ csrfInput() }}
+            {% if not isNew %}
+                <input type="hidden" name="id" value="{{ shortLink.id }}">
+            {% endif %}
+
+            <div class="field">
+                <div class="heading">
+                    <label for="slug"><strong>Vanity Slug</strong></label>
+                    <div class="instructions"><p>Alias accessed as <code>/{{ prefix }}/{slug}</code> (e.g. 'sale' becomes <code>/{{ prefix }}/sale</code>).</p></div>
+                </div>
+                <div class="input ltr">
+                    <input type="text" id="slug" name="slug" value="{{ shortLink.slug }}" class="text fullwidth" required placeholder="summer-promo">
+                </div>
+            </div>
+
+            <div class="field">
+                <div class="heading">
+                    <label for="destination"><strong>Destination URL</strong></label>
+                </div>
+                <div class="input ltr">
+                    <input type="text" id="destination" name="destination" value="{{ shortLink.destination }}" class="text fullwidth" required placeholder="https://external.com/tracking or /landing-page">
+                </div>
+            </div>
+
+            <div class="field">
+                <div class="heading">
+                    <label for="statusCode"><strong>Status Code</strong></label>
+                </div>
+                <div class="input ltr">
+                    <select id="statusCode" name="statusCode" class="fullwidth">
+                        <option value="301" {{ shortLink.statusCode == 301 ? 'selected' : '' }}>301 Moved Permanently</option>
+                        <option value="302" {{ shortLink.statusCode == 302 ? 'selected' : '' }}>302 Found (Temporary)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="field">
+                <div class="heading">
+                    <label for="description"><strong>Description / Purpose</strong></label>
+                </div>
+                <div class="input ltr">
+                    <input type="text" id="description" name="description" value="{{ shortLink.description ?? '' }}" class="text fullwidth" placeholder="e.g. Instagram Bio Link">
+                </div>
+            </div>
+
+            <div class="field">
+                <label>
+                    <input type="checkbox" name="enabled" value="1" {{ shortLink.enabled ? 'checked' : '' }}>
+                    <strong>Enable this short link</strong>
+                </label>
+            </div>
+
+            <div style="margin-top: 24px; display: flex; gap: 12px;">
+                <button type="submit" class="btn submit">{{ isNew ? "Create Short Link" : "Save Changes" }}</button>
+                <a href="{{ cpUrl('seo-manager/short-links') }}" class="btn">Cancel</a>
+            </div>
+        </form>
+    </div>
+{% endblock %}

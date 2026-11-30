@@ -1,0 +1,115 @@
+{% extends "_layouts/cp" %}
+
+{% set title = isNew ? "Create Redirect Rule" : "Edit Redirect Rule" %}
+{% set selectedSubnavItem = 'redirects' %}
+
+{% block content %}
+    {% include "seo-manager/_includes/styles" %}
+
+    <div class="seo-card" style="max-width: 800px;">
+        <form method="post" action="{{ actionUrl('seo-manager/redirects/save') }}">
+            {{ csrfInput() }}
+            {% if not isNew %}
+                <input type="hidden" name="id" value="{{ redirect.id }}">
+            {% endif %}
+
+            <div class="field">
+                <div class="heading">
+                    <label for="source"><strong>Source URL</strong></label>
+                    <div class="instructions"><p>Relative path (e.g. <code>/old-page</code>) or regex pattern if Match Type is set to Regex.</p></div>
+                </div>
+                <div class="input ltr">
+                    <input type="text" id="source" name="source" value="{{ source ?: redirect.source }}" class="text fullwidth" required placeholder="/old-path">
+                </div>
+            </div>
+
+            <div class="field">
+                <div class="heading">
+                    <label for="destination"><strong>Destination URL</strong></label>
+                    <div class="instructions"><p>Target URL: relative path (e.g. <code>/new-path</code>) or full external URL (e.g. <code>https://example.com/promo</code>).</p></div>
+                </div>
+                <div class="input ltr">
+                    <input type="text" id="destination" name="destination" value="{{ redirect.destination }}" class="text fullwidth" required placeholder="/new-path">
+                </div>
+            </div>
+
+            <div class="flex-fields" style="display: flex; gap: 16px;">
+                <div class="field" style="flex: 1;">
+                    <div class="heading">
+                        <label for="statusCode"><strong>HTTP Status Code</strong></label>
+                    </div>
+                    <div class="input ltr">
+                        <select id="statusCode" name="statusCode" class="fullwidth">
+                            <option value="301" {{ redirect.statusCode == 301 ? 'selected' : '' }}>301 Moved Permanently (SEO Standard)</option>
+                            <option value="302" {{ redirect.statusCode == 302 ? 'selected' : '' }}>302 Found (Temporary)</option>
+                            <option value="307" {{ redirect.statusCode == 307 ? 'selected' : '' }}>307 Temporary Redirect (Preserves Method)</option>
+                            <option value="308" {{ redirect.statusCode == 308 ? 'selected' : '' }}>308 Permanent Redirect (Preserves Method)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="field" style="flex: 1;">
+                    <div class="heading">
+                        <label for="matchType"><strong>Match Type</strong></label>
+                    </div>
+                    <div class="input ltr">
+                        <select id="matchType" name="matchType" class="fullwidth">
+                            <option value="exact" {{ redirect.matchType == 'exact' ? 'selected' : '' }}>Exact Match</option>
+                            <option value="regex" {{ redirect.matchType == 'regex' ? 'selected' : '' }}>Regular Expression (Regex)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex-fields" style="display: flex; gap: 16px;">
+                <div class="field" style="flex: 1;">
+                    <div class="heading">
+                        <label for="queryPolicy"><strong>Query String Policy</strong></label>
+                    </div>
+                    <div class="input ltr">
+                        <select id="queryPolicy" name="queryPolicy" class="fullwidth">
+                            <option value="preserve" {{ redirect.queryPolicy == 'preserve' ? 'selected' : '' }}>Preserve (Pass incoming query parameters)</option>
+                            <option value="ignore" {{ redirect.queryPolicy == 'ignore' ? 'selected' : '' }}>Ignore (Strip query parameters)</option>
+                            <option value="exact" {{ redirect.queryPolicy == 'exact' ? 'selected' : '' }}>Exact (Match query parameters exactly)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="field" style="flex: 1;">
+                    <div class="heading">
+                        <label for="siteId"><strong>Site</strong></label>
+                    </div>
+                    <div class="input ltr">
+                        <select id="siteId" name="siteId" class="fullwidth">
+                            <option value="">All Sites (Global)</option>
+                            {% for site in sites %}
+                                <option value="{{ site.id }}" {{ redirect.siteId == site.id ? 'selected' : '' }}>{{ site.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="field">
+                <div class="heading">
+                    <label for="description"><strong>Description / Note</strong></label>
+                </div>
+                <div class="input ltr">
+                    <input type="text" id="description" name="description" value="{{ redirect.description ?? '' }}" class="text fullwidth" placeholder="e.g. Migration from old blog to new articles">
+                </div>
+            </div>
+
+            <div class="field">
+                <label>
+                    <input type="checkbox" name="enabled" value="1" {{ redirect.enabled ? 'checked' : '' }}>
+                    <strong>Enable this redirect rule</strong>
+                </label>
+            </div>
+
+            <div style="margin-top: 24px; display: flex; gap: 12px;">
+                <button type="submit" class="btn submit">{{ isNew ? "Create Redirect" : "Save Changes" }}</button>
+                <a href="{{ cpUrl('seo-manager/redirects') }}" class="btn">Cancel</a>
+            </div>
+        </form>
+    </div>
+{% endblock %}

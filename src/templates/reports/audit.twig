@@ -1,0 +1,50 @@
+{% extends "_layouts/cp" %}
+
+{% set title = "SEO Audit Trail" %}
+{% set selectedSubnavItem = 'settings' %}
+
+{% block content %}
+    {% include "seo-manager/_includes/styles" %}
+
+    <div class="seo-card">
+        <form method="get" class="seo-actions-bar">
+            <input type="text" name="search" value="{{ search }}" class="seo-search-input" placeholder="Search audit logs...">
+            <button type="submit" class="btn">Filter</button>
+        </form>
+
+        {% if logs|length %}
+            <div class="seo-table-container">
+                <table class="seo-table">
+                    <thead>
+                        <tr>
+                            <th>Action</th>
+                            <th>Record Type</th>
+                            <th>Summary</th>
+                            <th>IP Address</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs %}
+                            <tr>
+                                <td>
+                                    <span class="seo-badge seo-badge-neutral">{{ log.action }}</span>
+                                </td>
+                                <td><code>{{ log.recordType }}</code></td>
+                                <td>{{ log.summary }}</td>
+                                <td><span style="font-size: 11px; color: #64748b;">{{ log.ipAddress ?: 'CLI / System' }}</span></td>
+                                <td><span style="font-size: 12px;">{{ log.dateCreated }}</span></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="font-size: 13px; color: #64748b;">
+                Showing {{ logs|length }} of {{ total }} audit entries (Page {{ page }} of {{ totalPages }})
+            </div>
+        {% else %}
+            <p style="color: #64748b; font-size: 13px;">No audit events recorded yet.</p>
+        {% endif %}
+    </div>
+{% endblock %}

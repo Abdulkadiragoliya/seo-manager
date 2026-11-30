@@ -1,0 +1,50 @@
+{% extends "_layouts/cp" %}
+
+{% set title = "Redirect Loops" %}
+{% set selectedSubnavItem = 'redirects' %}
+
+{% block content %}
+    {% include "seo-manager/_includes/styles" %}
+
+    <div class="seo-card">
+        <h2 style="font-size: 16px; font-weight: 600; margin-bottom: 8px;">Infinite Redirect Loop Detection</h2>
+        <p style="font-size: 13px; color: #64748b; margin-bottom: 20px;">
+            A redirect loop occurs when URLs redirect back to themselves (e.g. A &rarr; B &rarr; A), causing browser error <code>ERR_TOO_MANY_REDIRECTS</code>.
+        </p>
+
+        {% if loops|length %}
+            <div class="seo-table-container">
+                <table class="seo-table">
+                    <thead>
+                        <tr>
+                            <th>Loop Description</th>
+                            <th>Rules Involved</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for l in loops %}
+                            <tr>
+                                <td>
+                                    <strong style="color: #b91c1c;">{{ l.description }}</strong>
+                                </td>
+                                <td>
+                                    <div style="font-size: 12px; font-family: monospace;">
+                                        {% for r in l.loop %}
+                                            <div>{{ r.source }} &rarr; {{ r.destination }}</div>
+                                        {% endfor %}
+                                    </div>
+                                </td>
+                                <td><span class="seo-badge seo-badge-danger">Loop Detected</span></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 18px; color: #166534; font-size: 14px;">
+                <strong>All clear!</strong> No infinite redirect loops detected.
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

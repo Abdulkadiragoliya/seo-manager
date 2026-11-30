@@ -1,0 +1,59 @@
+{% extends "_layouts/cp" %}
+
+{% set title = "Redirect Chains" %}
+{% set selectedSubnavItem = 'redirects' %}
+
+{% block content %}
+    {% include "seo-manager/_includes/styles" %}
+
+    <div class="seo-card">
+        <h2 style="font-size: 16px; font-weight: 600; margin-bottom: 8px;">Multi-Hop Redirect Chains</h2>
+        <p style="font-size: 13px; color: #64748b; margin-bottom: 20px;">
+            Chains occur when URL A redirects to B, and B redirects to C. Search engines recommend eliminating multi-hop chains to preserve crawl budget and prevent latency.
+        </p>
+
+        {% if chains|length %}
+            <div class="seo-table-container">
+                <table class="seo-table">
+                    <thead>
+                        <tr>
+                            <th>Starting URL</th>
+                            <th>Hops</th>
+                            <th>Chain Sequence</th>
+                            <th>Final Target</th>
+                            <th>Optimization</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in chains %}
+                            <tr>
+                                <td><code>{{ c.start }}</code></td>
+                                <td><span class="seo-badge seo-badge-warning">{{ c.hops }} hops</span></td>
+                                <td>
+                                    <div style="font-size: 12px; font-family: monospace;">
+                                        {% for step in c.chain %}
+                                            {{ step.source }} &rarr;
+                                        {% endfor %}
+                                        {{ c.end }}
+                                    </div>
+                                </td>
+                                <td><code>{{ c.end }}</code></td>
+                                <td>
+                                    <form method="post" action="{{ actionUrl('seo-manager/reports/optimize-chain') }}">
+                                        {{ csrfInput() }}
+                                        <input type="hidden" name="firstRuleId" value="{{ c.firstRuleId }}">
+                                        <button type="submit" class="btn small submit">Flatten to Direct Route</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 18px; color: #166534; font-size: 14px;">
+                <strong>All clear!</strong> No redirect chains detected in your current redirect rules.
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

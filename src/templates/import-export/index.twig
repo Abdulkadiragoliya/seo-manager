@@ -1,0 +1,50 @@
+{% extends "_layouts/cp" %}
+
+{% set title = "Import & Export Redirects" %}
+{% set selectedSubnavItem = 'redirects' %}
+
+{% block content %}
+    {% include "seo-manager/_includes/styles" %}
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+        <!-- Export Card -->
+        <div class="seo-card">
+            <h2 style="font-size: 16px; font-weight: 600; margin-bottom: 8px;">Export Redirects (CSV)</h2>
+            <p style="font-size: 13px; color: #64748b; margin-bottom: 20px;">
+                Download all redirect rules in CSV format, compatible with Excel, Google Sheets, and migrations.
+            </p>
+
+            <form method="post" action="{{ actionUrl('seo-manager/import-export/export') }}">
+                {{ csrfInput() }}
+                <button type="submit" class="btn submit">Download Redirects CSV</button>
+            </form>
+        </div>
+
+        <!-- Import Card -->
+        <div class="seo-card">
+            <h2 style="font-size: 16px; font-weight: 600; margin-bottom: 8px;">Import Redirects (CSV)</h2>
+            <p style="font-size: 13px; color: #64748b; margin-bottom: 20px;">
+                Upload a CSV file containing columns: <code>source</code>, <code>destination</code>, and optional <code>statusCode</code>.
+            </p>
+
+            <form method="post" action="{{ actionUrl('seo-manager/import-export/import') }}" enctype="multipart/form-data">
+                {{ csrfInput() }}
+
+                <div class="field" style="margin-bottom: 16px;">
+                    <input type="file" name="csvFile" accept=".csv" required>
+                </div>
+
+                <div class="field" style="margin-bottom: 20px;">
+                    <label>
+                        <select name="strategy">
+                            <option value="skip">Skip duplicates</option>
+                            <option value="overwrite">Overwrite existing</option>
+                        </select>
+                    </label>
+                </div>
+
+                <button type="submit" class="btn submit">Import Redirects</button>
+            </form>
+        </div>
+    </div>
+{% endblock %}

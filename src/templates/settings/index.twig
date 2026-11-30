@@ -1,0 +1,244 @@
+{% extends "_layouts/cp" %}
+
+{% set title = "SEO Manager Settings" %}
+{% set selectedSubnavItem = 'settings' %}
+
+{% block actionButton %}
+    <button type="submit" form="seo-settings-form" class="btn submit">Save Settings</button>
+{% endblock %}
+
+{% block content %}
+    {% include "seo-manager/_includes/styles" %}
+
+    <form id="seo-settings-form" method="post" action="{{ actionUrl('seo-manager/settings/save') }}" style="max-width: 900px;">
+        {{ csrfInput() }}
+
+        <div class="seo-card">
+            <h2 style="font-size: 16px; font-weight: 600; margin-bottom: 14px;">Global Metadata & Site Defaults</h2>
+
+            <div class="field">
+                <div class="heading">
+                    <label for="siteName"><strong>Site Name</strong></label>
+                    <div class="instructions"><p>Name of website used in title templates and Open Graph tags.</p></div>
+                </div>
+                <div class="input ltr">
+                    <input type="text" id="siteName" name="siteName" value="{{ settings.siteName }}" class="text fullwidth" placeholder="{{ currentSite ? currentSite.name : 'My Site' }}">
+                </div>
+            </div>
+
+            <div class="field">
+                <div class="heading">
+                    <label for="titleTemplate"><strong>Default Title Template</strong></label>
+                    <div class="instructions"><p>Variables supported: <code>{title}</code> and <code>{siteName}</code>.</p></div>
+                </div>
+                <div class="input ltr">
+                    <input type="text" id="titleTemplate" name="titleTemplate" value="{{ settings.titleTemplate }}" class="text fullwidth" placeholder="{title} - {siteName}">
+                </div>
+            </div>
+
+            <div class="field">
+                <div class="heading">
+                    <label for="defaultDescription"><strong>Fallback Meta Description</strong></label>
+                    <div class="instructions"><p>Used when an entry does not have a custom meta description or excerpt.</p></div>
+                </div>
+                <div class="input ltr">
+                    <textarea id="defaultDescription" name="defaultDescription" rows="2" class="text fullwidth">{{ settings.defaultDescription }}</textarea>
+                </div>
+            </div>
+
+            <div class="field">
+                <div class="heading">
+                    <label for="defaultRobots"><strong>Default Robots Directive</strong></label>
+                </div>
+                <div class="input ltr">
+                    <input type="text" id="defaultRobots" name="defaultRobots" value="{{ settings.defaultRobots }}" class="text fullwidth" placeholder="index, follow">
+                </div>
+            </div>
+
+            <div class="field">
+                <label>
+                    <input type="checkbox" name="seomaticSafeMode" value="1" {{ settings.seomaticSafeMode ? 'checked' : '' }}>
+                    <strong>SEOmatic Safe Mode</strong> (Automatically prevents duplicate title and meta tag emission if SEOmatic is detected)
+                </label>
+            </div>
+        </div>
+
+        <div class="seo-card">
+            <h2 style="font-size: 16px; font-weight: 600; margin-bottom: 14px;">Organization & Social Profiles</h2>
+
+            <div class="field">
+                <div class="heading">
+                    <label for="organizationName"><strong>Organization Name</strong></label>
+                </div>
+                <div class="input ltr">
+                    <input type="text" id="organizationName" name="organizationName" value="{{ settings.organizationName }}" class="text fullwidth" placeholder="Company or Brand Name">
+                </div>
+            </div>
+
+            <div class="flex-fields" style="display: flex; gap: 16px;">
+                <div class="field" style="flex: 1;">
+                    <div class="heading">
+                        <label for="organizationType"><strong>Organization Type</strong></label>
+                    </div>
+                    <div class="input ltr">
+                        <select id="organizationType" name="organizationType" class="fullwidth">
+                            <option value="Organization" {{ settings.organizationType == 'Organization' ? 'selected' : '' }}>Organization</option>
+                            <option value="Corporation" {{ settings.organizationType == 'Corporation' ? 'selected' : '' }}>Corporation</option>
+                            <option value="LocalBusiness" {{ settings.organizationType == 'LocalBusiness' ? 'selected' : '' }}>LocalBusiness</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="field" style="flex: 1;">
+                    <div class="heading">
+                        <label for="twitterSite"><strong>Twitter / X Handle</strong></label>
+                    </div>
+                    <div class="input ltr">
+                        <input type="text" id="twitterSite" name="twitterSite" value="{{ settings.twitterSite }}" class="text fullwidth" placeholder="@MyBrand">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="seo-card">
+            <h2 style="font-size: 16px; font-weight: 600; margin-bottom: 14px;">Redirect Engine Settings</h2>
+
+            <div class="field">
+                <label>
+                    <input type="checkbox" name="enableRedirects" value="1" {{ settings.enableRedirects ? 'checked' : '' }}>
+                    <strong>Enable Redirect Engine</strong> (Resolves matched 301/302 redirects on missing URLs)
+                </label>
+            </div>
+
+            <div class="field">
+                <label>
+                    <input type="checkbox" name="autoRedirectEntryUriChanges" value="1" {{ settings.autoRedirectEntryUriChanges ? 'checked' : '' }}>
+                    <strong>Automatic Redirects on URI Changes</strong> (Automatically create 301 rules when entry slugs or URIs change)
+                </label>
+            </div>
+
+            <div class="flex-fields" style="display: flex; gap: 16px;">
+                <div class="field" style="flex: 1;">
+                    <div class="heading">
+                        <label for="defaultStatusCode"><strong>Default Status Code</strong></label>
+                    </div>
+                    <div class="input ltr">
+                        <select id="defaultStatusCode" name="defaultStatusCode" class="fullwidth">
+                            <option value="301" {{ settings.defaultStatusCode == 301 ? 'selected' : '' }}>301 Moved Permanently</option>
+                            <option value="302" {{ settings.defaultStatusCode == 302 ? 'selected' : '' }}>302 Found (Temporary)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="field" style="flex: 1;">
+                    <div class="heading">
+                        <label for="defaultQueryPolicy"><strong>Default Query String Policy</strong></label>
+                    </div>
+                    <div class="input ltr">
+                        <select id="defaultQueryPolicy" name="defaultQueryPolicy" class="fullwidth">
+                            <option value="preserve" {{ settings.defaultQueryPolicy == 'preserve' ? 'selected' : '' }}>Preserve (Pass through parameters)</option>
+                            <option value="ignore" {{ settings.defaultQueryPolicy == 'ignore' ? 'selected' : '' }}>Ignore</option>
+                            <option value="exact" {{ settings.defaultQueryPolicy == 'exact' ? 'selected' : '' }}>Exact match</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="seo-card">
+            <h2 style="font-size: 16px; font-weight: 600; margin-bottom: 14px;">404 Error Monitor & Retention</h2>
+
+            <div class="field">
+                <label>
+                    <input type="checkbox" name="enableNotFoundTracking" value="1" {{ settings.enableNotFoundTracking ? 'checked' : '' }}>
+                    <strong>Enable 404 Error Tracking</strong>
+                </label>
+            </div>
+
+            <div class="field">
+                <label>
+                    <input type="checkbox" name="stripSensitiveQueryParams" value="1" {{ settings.stripSensitiveQueryParams ? 'checked' : '' }}>
+                    <strong>Strip Sensitive Query Parameters</strong> (Redacts passwords, tokens, API keys from logged paths)
+                </label>
+            </div>
+
+            <div class="field">
+                <div class="heading">
+                    <label for="logRetentionDays"><strong>Log Retention Threshold (Days)</strong></label>
+                </div>
+                <div class="input ltr">
+                    <input type="number" id="logRetentionDays" name="logRetentionDays" value="{{ settings.logRetentionDays }}" class="text" style="width: 120px;" min="1" max="365">
+                </div>
+            </div>
+
+            <div class="field">
+                <div class="heading">
+                    <label for="ignored404Patterns"><strong>Ignored 404 URL Patterns</strong> (One per line)</label>
+                </div>
+                <div class="input ltr">
+                    <textarea id="ignored404Patterns" name="ignored404Patterns" rows="4" class="text fullwidth">{{ settings.ignored404Patterns|join("\n") }}</textarea>
+                </div>
+            </div>
+        </div>
+
+        <div class="seo-card">
+            <h2 style="font-size: 16px; font-weight: 600; margin-bottom: 14px;">Short Links & Vanity URLs</h2>
+
+            <div class="field">
+                <label>
+                    <input type="checkbox" name="enableShortLinks" value="1" {{ settings.enableShortLinks ? 'checked' : '' }}>
+                    <strong>Enable Short Links</strong>
+                </label>
+            </div>
+
+            <div class="field">
+                <div class="heading">
+                    <label for="shortLinkPrefix"><strong>Path Prefix</strong></label>
+                    <div class="instructions"><p>Prefix for vanity links (e.g. 'go' creates URLs like <code>/go/{slug}</code>).</p></div>
+                </div>
+                <div class="input ltr">
+                    <input type="text" id="shortLinkPrefix" name="shortLinkPrefix" value="{{ settings.shortLinkPrefix }}" class="text" style="width: 180px;">
+                </div>
+            </div>
+        </div>
+
+        <div class="seo-card">
+            <h2 style="font-size: 16px; font-weight: 600; margin-bottom: 14px;">XML Sitemap & Schema Settings</h2>
+
+            <div class="field">
+                <label>
+                    <input type="checkbox" name="enableSitemap" value="1" {{ settings.enableSitemap ? 'checked' : '' }}>
+                    <strong>Enable Public XML Sitemap (/sitemap.xml)</strong>
+                </label>
+            </div>
+
+            <div class="field">
+                <label>
+                    <input type="checkbox" name="enableSchema" value="1" {{ settings.enableSchema ? 'checked' : '' }}>
+                    <strong>Enable JSON-LD Structured Data Output</strong>
+                </label>
+            </div>
+        </div>
+
+        <div class="seo-card">
+            <h2 style="font-size: 16px; font-weight: 600; margin-bottom: 14px;">Redirect Destination & SSRF Security</h2>
+            <p style="font-size: 13px; color: #64748b; margin-bottom: 14px;">
+                SSRF protection prevents malicious requests to internal/private networks. Configured Craft site domains are automatically allowed. You can list additional development hosts or domains below (one per line).
+            </p>
+
+            <div class="field">
+                <div class="heading">
+                    <label for="allowedSsrfHosts"><strong>Allowed SSRF Development Hosts</strong></label>
+                    <div class="instructions"><p>Hosts permitted for destination health checks during development (e.g. <code>local.craft6.com</code>, <code>localhost</code>).</p></div>
+                </div>
+                <div class="input ltr">
+                    <textarea id="allowedSsrfHosts" name="allowedSsrfHosts" rows="3" class="text fullwidth">{{ (settings.allowedSsrfHosts ?? [])|join("\n") }}</textarea>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-top: 24px;">
+            <button type="submit" class="btn submit">Save Settings</button>
+        </div>
+    </form>
+{% endblock %}

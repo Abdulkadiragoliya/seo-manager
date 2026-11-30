@@ -1,0 +1,315 @@
+{% extends "_layouts/cp" %}
+
+{% set title = "Redirect Destination Health Check" %}
+{% set selectedSubnavItem = 'redirects' %}
+
+{% block content %}
+    {% include "seo-manager/_includes/styles" %}
+
+    <!-- Overview Statistics Cards -->
+    <div class="seo-stats-grid">
+        <div class="seo-stat-card">
+            <div class="seo-stat-title">Total Configured Redirects</div>
+            <div class="seo-stat-value">{{ redirects|length }}</div>
+            <div class="seo-stat-sub">Active redirect rules with targets</div>
+        </div>
+        <div class="seo-stat-card">
+            <div class="seo-stat-title">Healthy Destinations</div>
+            <div class="seo-stat-value" id="statHealthy" style="color: #16a34a;">0</div>
+            <div class="seo-stat-sub">Responding with HTTP 200/300</div>
+        </div>
+        <div class="seo-stat-card">
+            <div class="seo-stat-title">Broken / Failed Targets</div>
+            <div class="seo-stat-value" id="statBroken" style="color: #dc2626;">0</div>
+            <div class="seo-stat-sub">404s, timeouts, or SSRF blocks</div>
+        </div>
+        <div class="seo-stat-card">
+            <div class="seo-stat-title">SSRF Protection</div>
+            <div class="seo-stat-value" style="font-size: 20px; color: #0284c7; display: flex; align-items: center; gap: 8px;">
+                <span class="seo-badge seo-badge-success" style="font-size: 13px; padding: 4px 10px;">Shield Active</span>
+            </div>
+            <div class="seo-stat-sub">Blocks loopback &amp; cloud metadata</div>
+        </div>
+    </div>
+
+    <!-- Main Card: Batch Destination Scanner -->
+    <div class="seo-card">
+        <div class="seo-actions-bar">
+            <div>
+                <h2 style="font-size: 16px; font-weight: 600; margin: 0 0 4px 0;">Redirect Destination Scanner</h2>
+                <p style="font-size: 13px; color: #64748b; margin: 0;">
+                    Live-probes all configured redirect targets against SSRF security policies and HTTP response status (200 OK vs 404/500).
+                </p>
+            </div>
+            <div>
+                <button type="button" id="btnBatchScan" class="btn submit" style="display: inline-flex; align-items: center; gap: 6px;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                    Start Destination Scan
+                </button>
+            </div>
+        </div>
+
+        {% if redirects|length %}
+            <div class="seo-table-container">
+                <table class="seo-table" id="destTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 25%;">Source Path</th>
+                            <th style="width: 25%;">Destination Target</th>
+                            <th style="width: 12%;">Type / Code</th>
+                            <th style="width: 15%;">Destination Health</th>
+                            <th style="width: 15%;">Response Detail</th>
+                            <th style="width: 8%; text-align: right;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in redirects %}
+                            <tr data-redirect-id="{{ r.id }}" data-destination="{{ r.destination }}">
+                                <td>
+                                    <code>{{ r.source }}</code>
+                                    {% if r.description %}
+                                        <div style="font-size: 11px; color: #64748b; margin-top: 2px;">{{ r.description }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <code>{{ r.destination }}</code>
+                                </td>
+                                <td>
+                                    <span class="seo-badge seo-badge-info">{{ r.statusCode }}</span>
+                                    <span style="font-size: 11px; color: #64748b;">({{ r.matchType }})</span>
+                                </td>
+                                <td>
+                                    <span class="seo-badge seo-badge-neutral" id="badge-{{ r.id }}">Pending Scan</span>
+                                </td>
+                                <td>
+                                    <span id="detail-{{ r.id }}" style="font-size: 12px; color: #64748b;">Not scanned</span>
+                                </td>
+                                <td style="text-align: right;">
+                                    <button type="button" class="btn small" onclick="checkSingleRow('{{ r.id }}', '{{ r.destination|escape('js') }}')">Test</button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 24px; text-align: center; color: #64748b; font-size: 14px;">
+                <p style="margin-bottom: 12px;">No redirect rules found in the database.</p>
+                <a href="{{ cpUrl('seo-manager/redirects/new') }}" class="btn submit">Create Your First Redirect</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Ad-Hoc SSRF-Protected Single Destination Tester -->
+    <div class="seo-card" style="max-width: 800px;">
+        <h2 style="font-size: 16px; font-weight: 600; margin-bottom: 8px;">SSRF-Protected Ad-Hoc Destination Tester</h2>
+        <p style="font-size: 13px; color: #64748b; margin-bottom: 20px;">
+            Test any arbitrary destination URL or internal path on demand. Loopback addresses (127.0.0.1, localhost) and AWS/GCP/Azure cloud metadata endpoints are strictly blocked to protect internal infrastructure.
+        </p>
+
+        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+            <input type="text" id="checkUrl" class="text fullwidth" placeholder="https://example.com/test or /internal-path">
+            <button type="button" id="btnCheck" class="btn submit">Check Destination</button>
+        </div>
+
+        <div id="checkResult" style="display: none; padding: 16px; border-radius: 8px; font-size: 13px;"></div>
+    </div>
+
+    <script>
+    // 1. Batch Destination Scan Handler
+    var btnBatchScan = document.getElementById('btnBatchScan');
+    var statHealthy = document.getElementById('statHealthy');
+    var statBroken = document.getElementById('statBroken');
+
+    if (btnBatchScan) {
+        btnBatchScan.addEventListener('click', function() {
+            btnBatchScan.disabled = true;
+            btnBatchScan.innerHTML = 'Scanning Destinations...';
+
+            var rows = document.querySelectorAll('#destTable tbody tr');
+            rows.forEach(function(row) {
+                var id = row.getAttribute('data-redirect-id');
+                var badge = document.getElementById('badge-' + id);
+                var detail = document.getElementById('detail-' + id);
+                if (badge) {
+                    badge.className = 'seo-badge seo-badge-neutral';
+                    badge.textContent = 'Probing...';
+                }
+                if (detail) {
+                    detail.textContent = 'Connecting...';
+                }
+            });
+
+            var formData = new FormData();
+            formData.append('_token', '{{ csrf_token() }}');
+
+            fetch('{{ actionUrl("seo-manager/reports/scan-all-destinations") }}', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: formData
+            })
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                btnBatchScan.disabled = false;
+                btnBatchScan.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg> Rescan All Destinations';
+
+                var healthyCount = 0;
+                var brokenCount = 0;
+
+                if (data.results && Array.isArray(data.results)) {
+                    data.results.forEach(function(item) {
+                        applyResultToRow(item.id, item);
+                        if (item.healthy) {
+                            healthyCount++;
+                        } else {
+                            brokenCount++;
+                        }
+                    });
+                }
+
+                if (statHealthy) statHealthy.textContent = healthyCount;
+                if (statBroken) statBroken.textContent = brokenCount;
+            })
+            .catch(function(err) {
+                btnBatchScan.disabled = false;
+                btnBatchScan.innerHTML = 'Start Destination Scan';
+                alert('Batch scan encountered an error: ' + err.message);
+            });
+        });
+    }
+
+    // Apply check result to a specific table row
+    function applyResultToRow(id, result) {
+        var badge = document.getElementById('badge-' + id);
+        var detail = document.getElementById('detail-' + id);
+
+        if (!badge || !detail) return;
+
+        if (result.healthy) {
+            badge.className = 'seo-badge seo-badge-success';
+            badge.textContent = result.statusCode ? 'HTTP ' + result.statusCode + ' OK' : 'Healthy (200)';
+            detail.style.color = '#166534';
+            detail.textContent = result.message || 'Healthy destination';
+        } else if (result.statusCode === 403 || !result.ssrfSafe) {
+            badge.className = 'seo-badge seo-badge-warning';
+            badge.textContent = 'SSRF Blocked';
+            detail.style.color = '#b45309';
+            detail.textContent = result.message || 'SSRF protection blocked target';
+        } else if (result.statusCode === 404) {
+            badge.className = 'seo-badge seo-badge-danger';
+            badge.textContent = '404 Not Found';
+            detail.style.color = '#991b1b';
+            detail.textContent = 'Destination page does not exist';
+        } else {
+            badge.className = 'seo-badge seo-badge-danger';
+            badge.textContent = result.statusCode ? 'HTTP ' + result.statusCode : 'Failed';
+            detail.style.color = '#991b1b';
+            detail.textContent = result.message || 'Unable to reach destination';
+        }
+    }
+
+    // 2. Check Single Row on demand
+    window.checkSingleRow = function(id, destination) {
+        var badge = document.getElementById('badge-' + id);
+        var detail = document.getElementById('detail-' + id);
+
+        if (badge) {
+            badge.className = 'seo-badge seo-badge-neutral';
+            badge.textContent = 'Checking...';
+        }
+        if (detail) {
+            detail.textContent = 'Probing destination...';
+        }
+
+        var formData = new FormData();
+        formData.append('url', destination);
+        formData.append('_token', '{{ csrf_token() }}');
+
+        fetch('{{ actionUrl("seo-manager/reports/run-destination-check") }}', {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
+            body: formData
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+            applyResultToRow(id, data);
+            recalculateSummaryCounts();
+        })
+        .catch(function(err) {
+            if (badge) {
+                badge.className = 'seo-badge seo-badge-danger';
+                badge.textContent = 'Error';
+            }
+            if (detail) {
+                detail.textContent = err.message;
+            }
+        });
+    };
+
+    function recalculateSummaryCounts() {
+        var healthy = document.querySelectorAll('#destTable .seo-badge-success').length;
+        var broken = document.querySelectorAll('#destTable .seo-badge-danger, #destTable .seo-badge-warning').length;
+        if (statHealthy) statHealthy.textContent = healthy;
+        if (statBroken) statBroken.textContent = broken;
+    }
+
+    // 3. Ad-Hoc Single URL Tester Handler
+    var btn = document.getElementById('btnCheck');
+    var input = document.getElementById('checkUrl');
+    var resultDiv = document.getElementById('checkResult');
+
+    if (btn && input) {
+        btn.addEventListener('click', function() {
+            var url = input.value.trim();
+            if (!url) return;
+
+            btn.disabled = true;
+            btn.textContent = 'Checking...';
+            resultDiv.style.display = 'none';
+
+            var formData = new FormData();
+            formData.append('url', url);
+            formData.append('_token', '{{ csrf_token() }}');
+
+            fetch('{{ actionUrl("seo-manager/reports/run-destination-check") }}', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: formData
+            })
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                btn.disabled = false;
+                btn.textContent = 'Check Destination';
+                resultDiv.style.display = 'block';
+
+                if (data.healthy) {
+                    resultDiv.style.background = '#f0fdf4';
+                    resultDiv.style.border = '1px solid #bbf7d0';
+                    resultDiv.style.color = '#166534';
+                    resultDiv.innerHTML = '<strong>Healthy!</strong> ' + data.message;
+                } else {
+                    resultDiv.style.background = '#fef2f2';
+                    resultDiv.style.border = '1px solid #fecaca';
+                    resultDiv.style.color = '#991b1b';
+                    resultDiv.innerHTML = '<strong>Issue detected:</strong> ' + data.message;
+                }
+            })
+            .catch(function(err) {
+                btn.disabled = false;
+                btn.textContent = 'Check Destination';
+                resultDiv.style.display = 'block';
+                resultDiv.style.background = '#fef2f2';
+                resultDiv.style.border = '1px solid #fecaca';
+                resultDiv.style.color = '#991b1b';
+                resultDiv.innerHTML = '<strong>Error checking destination:</strong> ' + err.message;
+            });
+        });
+    }
+    </script>
+{% endblock %}

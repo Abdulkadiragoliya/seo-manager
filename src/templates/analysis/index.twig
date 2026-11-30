@@ -1,0 +1,71 @@
+{% extends "_layouts/cp" %}
+
+{% set title = "SEO Analysis & Content Audit" %}
+{% set selectedSubnavItem = 'analysis' %}
+
+{% block content %}
+    {% include "seo-manager/_includes/styles" %}
+
+    <div class="seo-card">
+        <h2 style="font-size: 16px; font-weight: 600; margin-bottom: 8px;">On-Page SEO Diagnostics</h2>
+        <p style="font-size: 13px; color: #64748b; margin-bottom: 18px;">
+            Actionable inspection of title length, description snippet, image alt tags, heading hierarchy, and duplicate metadata across published entries.
+        </p>
+
+        {% if reports|length %}
+            <div class="seo-table-container">
+                <table class="seo-table">
+                    <thead>
+                        <tr>
+                            <th>Entry</th>
+                            <th>Issues</th>
+                            <th>Diagnostics & Actionable Recommendations</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for report in reports %}
+                            <tr>
+                                <td style="vertical-align: top; width: 220px;">
+                                    <strong>{{ report.title }}</strong><br>
+                                    <small style="color: #64748b;">{{ report.url }}</small>
+                                </td>
+                                <td style="vertical-align: top; width: 100px;">
+                                    {% if report.issuesCount == 0 %}
+                                        <span class="seo-badge seo-badge-success">0 Issues</span>
+                                    {% else %}
+                                        <span class="seo-badge seo-badge-warning">{{ report.issuesCount }} Issue(s)</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                                        {% for check in report.checks %}
+                                            <div style="font-size: 12px; display: flex; align-items: flex-start; gap: 8px;">
+                                                {% if check.status == 'good' %}
+                                                    <span class="seo-badge seo-badge-success" style="flex-shrink: 0;">OK</span>
+                                                {% elseif check.status == 'warning' %}
+                                                    <span class="seo-badge seo-badge-warning" style="flex-shrink: 0;">Warning</span>
+                                                {% else %}
+                                                    <span class="seo-badge seo-badge-danger" style="flex-shrink: 0;">Error</span>
+                                                {% endif %}
+                                                <div>
+                                                    <strong>{{ check.message }}</strong>
+                                                    <div style="color: #64748b;">{{ check.recommendation }}</div>
+                                                </div>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                </td>
+                                <td style="vertical-align: top;">
+                                    <a href="{{ cpUrl('entries/' ~ report.id) }}" class="btn small">Edit Entry</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p style="color: #64748b; font-size: 13px;">No published entries found to analyze.</p>
+        {% endif %}
+    </div>
+{% endblock %}

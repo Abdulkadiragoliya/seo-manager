@@ -1,0 +1,232 @@
+{% include "seo-manager/_includes/styles" %}
+
+<div class="seo-field-wrapper" id="{{ name }}-seo-container">
+    <!-- Live SERP Preview -->
+    <div class="field" style="margin-bottom: 20px;">
+        <label class="heading" style="margin-bottom: 8px;"><strong>Search Snippet Preview</strong></label>
+        <div class="instructions"><p>This is approximately how your entry will appear in Google search results.</p></div>
+        <div class="seo-serp-preview">
+            <div class="seo-serp-url" id="{{ name }}-preview-url">{{ resolved.canonicalUrl ?: (element ? element.url : 'https://example.com/page') }}</div>
+            <a class="seo-serp-title" id="{{ name }}-preview-title">{{ resolved.title ?: (element ? element.title : 'Page Title') }}</a>
+            <div class="seo-serp-desc" id="{{ name }}-preview-desc">{{ resolved.description ?: 'Provide a meta description to see how it appears in search engine result pages.' }}</div>
+        </div>
+    </div>
+
+    <!-- Tabs Navigation -->
+    <div class="seo-tab-nav">
+        <button type="button" class="seo-tab-btn active" data-tab="general">General SEO</button>
+        <button type="button" class="seo-tab-btn" data-tab="social">Social & Open Graph</button>
+        <button type="button" class="seo-tab-btn" data-tab="advanced">Robots & Canonical</button>
+        <button type="button" class="seo-tab-btn" data-tab="schema">Schema & Sitemap</button>
+    </div>
+
+    <!-- Tab 1: General SEO -->
+    <div class="seo-tab-content active" data-tab-content="general">
+        <div class="field">
+            <div class="heading">
+                <label for="{{ name }}-title"><strong>SEO Title</strong></label>
+                <span class="seo-counter" id="{{ name }}-title-count">0 / 60</span>
+                <div class="instructions"><p>Custom title tag for search engines. Leave blank to automatically use entry title with default template.</p></div>
+            </div>
+            <div class="input ltr">
+                <input type="text" id="{{ name }}-title" name="{{ name }}[title]" value="{{ metadata.title ?? '' }}" class="text fullwidth" placeholder="{{ resolved.rawTitle ?? (element ? element.title : '') }}">
+            </div>
+        </div>
+
+        <div class="field">
+            <div class="heading">
+                <label for="{{ name }}-description"><strong>Meta Description</strong></label>
+                <span class="seo-counter" id="{{ name }}-desc-count">0 / 160</span>
+                <div class="instructions"><p>Engaging summary shown in search snippets (120-160 characters recommended). Leave blank to use automated fallback.</p></div>
+            </div>
+            <div class="input ltr">
+                <textarea id="{{ name }}-description" name="{{ name }}[description]" rows="3" class="text fullwidth" placeholder="{{ resolved.description ?? '' }}">{{ metadata.description ?? '' }}</textarea>
+            </div>
+        </div>
+
+        <div class="field">
+            <div class="heading">
+                <label for="{{ name }}-keywords"><strong>Meta Keywords</strong> (Optional)</label>
+                <div class="instructions"><p>Comma-separated keywords for internal search engines or secondary directories.</p></div>
+            </div>
+            <div class="input ltr">
+                <input type="text" id="{{ name }}-keywords" name="{{ name }}[keywords]" value="{{ metadata.keywords ?? '' }}" class="text fullwidth" placeholder="craft, cms, seo, web design">
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab 2: Social & Open Graph -->
+    <div class="seo-tab-content" data-tab-content="social">
+        <div class="field">
+            <div class="heading">
+                <label for="{{ name }}-ogTitle"><strong>Open Graph Title</strong></label>
+                <div class="instructions"><p>Custom title for Facebook, LinkedIn, and social sharing. Defaults to SEO Title.</p></div>
+            </div>
+            <div class="input ltr">
+                <input type="text" id="{{ name }}-ogTitle" name="{{ name }}[ogTitle]" value="{{ metadata.ogTitle ?? '' }}" class="text fullwidth" placeholder="{{ resolved.og.title ?? '' }}">
+            </div>
+        </div>
+
+        <div class="field">
+            <div class="heading">
+                <label for="{{ name }}-ogDescription"><strong>Open Graph Description</strong></label>
+                <div class="instructions"><p>Description shown when shared on social media cards. Defaults to Meta Description.</p></div>
+            </div>
+            <div class="input ltr">
+                <textarea id="{{ name }}-ogDescription" name="{{ name }}[ogDescription]" rows="2" class="text fullwidth" placeholder="{{ resolved.og.description ?? '' }}">{{ metadata.ogDescription ?? '' }}</textarea>
+            </div>
+        </div>
+
+        <div class="flex-fields" style="display: flex; gap: 16px;">
+            <div class="field" style="flex: 1;">
+                <div class="heading">
+                    <label for="{{ name }}-ogType"><strong>Open Graph Type</strong></label>
+                </div>
+                <div class="input ltr">
+                    <select id="{{ name }}-ogType" name="{{ name }}[ogType]" class="fullwidth">
+                        <option value="website" {{ (metadata.ogType ?? 'website') == 'website' ? 'selected' : '' }}>website</option>
+                        <option value="article" {{ (metadata.ogType ?? '') == 'article' ? 'selected' : '' }}>article</option>
+                        <option value="product" {{ (metadata.ogType ?? '') == 'product' ? 'selected' : '' }}>product</option>
+                        <option value="profile" {{ (metadata.ogType ?? '') == 'profile' ? 'selected' : '' }}>profile</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="field" style="flex: 1;">
+                <div class="heading">
+                    <label for="{{ name }}-twitterCard"><strong>Twitter Card Type</strong></label>
+                </div>
+                <div class="input ltr">
+                    <select id="{{ name }}-twitterCard" name="{{ name }}[twitterCard]" class="fullwidth">
+                        <option value="summary_large_image" {{ (metadata.twitterCard ?? 'summary_large_image') == 'summary_large_image' ? 'selected' : '' }}>Summary with Large Image</option>
+                        <option value="summary" {{ (metadata.twitterCard ?? '') == 'summary' ? 'selected' : '' }}>Small Summary Card</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab 3: Robots & Canonical -->
+    <div class="seo-tab-content" data-tab-content="advanced">
+        <div class="field">
+            <div class="heading">
+                <label for="{{ name }}-canonicalUrl"><strong>Canonical URL</strong></label>
+                <div class="instructions"><p>Specify canonical URL if this content is mirrored from another location. Leave blank to default to entry URL.</p></div>
+            </div>
+            <div class="input ltr">
+                <input type="text" id="{{ name }}-canonicalUrl" name="{{ name }}[canonicalUrl]" value="{{ metadata.canonicalUrl ?? '' }}" class="text fullwidth" placeholder="{{ resolved.canonicalUrl ?? '' }}">
+            </div>
+        </div>
+
+        <div class="field">
+            <div class="heading">
+                <label for="{{ name }}-robots"><strong>Robots Directives</strong></label>
+                <div class="instructions"><p>Direct search engine indexing bots. e.g. <code>index, follow</code> or <code>noindex, nofollow</code>.</p></div>
+            </div>
+            <div class="input ltr">
+                <select id="{{ name }}-robots" name="{{ name }}[robots]" class="fullwidth">
+                    <option value="index, follow" {{ (metadata.robots ?? 'index, follow') == 'index, follow' ? 'selected' : '' }}>index, follow (Standard Public)</option>
+                    <option value="noindex, follow" {{ (metadata.robots ?? '') == 'noindex, follow' ? 'selected' : '' }}>noindex, follow (Do not index, follow links)</option>
+                    <option value="index, nofollow" {{ (metadata.robots ?? '') == 'index, nofollow' ? 'selected' : '' }}>index, nofollow (Index, do not follow links)</option>
+                    <option value="noindex, nofollow" {{ (metadata.robots ?? '') == 'noindex, nofollow' ? 'selected' : '' }}>noindex, nofollow (Hidden & Do not crawl)</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tab 4: Schema & Sitemap -->
+    <div class="seo-tab-content" data-tab-content="schema">
+        <div class="field">
+            <div class="heading">
+                <label for="{{ name }}-schemaType"><strong>Structured Data Schema Type</strong></label>
+                <div class="instructions"><p>JSON-LD schema type for rich snippets.</p></div>
+            </div>
+            <div class="input ltr">
+                <select id="{{ name }}-schemaType" name="{{ name }}[schemaType]" class="fullwidth">
+                    <option value="Article" {{ (metadata.schemaType ?? 'Article') == 'Article' ? 'selected' : '' }}>Article</option>
+                    <option value="BlogPosting" {{ (metadata.schemaType ?? '') == 'BlogPosting' ? 'selected' : '' }}>BlogPosting</option>
+                    <option value="WebPage" {{ (metadata.schemaType ?? '') == 'WebPage' ? 'selected' : '' }}>WebPage</option>
+                    <option value="Product" {{ (metadata.schemaType ?? '') == 'Product' ? 'selected' : '' }}>Product</option>
+                    <option value="Organization" {{ (metadata.schemaType ?? '') == 'Organization' ? 'selected' : '' }}>Organization</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="field">
+            <div class="heading">
+                <label for="{{ name }}-customSchema"><strong>Custom Schema JSON (Manual JSON-LD)</strong></label>
+                <div class="instructions"><p>Optional manual JSON-LD structured data. Allows developers to enter custom JSON-LD directly, overriding or supplementing automated schema. Enter valid JSON.</p></div>
+            </div>
+            <div class="input ltr">
+                <textarea id="{{ name }}-customSchema" name="{{ name }}[customSchema]" rows="6" class="text code fullwidth" style="font-family: monospace; font-size: 13px;" placeholder="{&#10;  &quot;@context&quot;: &quot;https://schema.org&quot;,&#10;  &quot;@type&quot;: &quot;Article&quot;&#10;}">{{ metadata.customSchema is iterable ? metadata.customSchema|json_encode(constant('JSON_PRETTY_PRINT') b-or constant('JSON_UNESCAPED_SLASHES')) : (metadata.customSchema ?? '') }}</textarea>
+            </div>
+        </div>
+
+        <div class="field">
+            <div class="heading">
+                <label><strong>XML Sitemap Inclusion</strong></label>
+            </div>
+            <div class="input ltr">
+                <label>
+                    <input type="checkbox" name="{{ name }}[sitemapExclude]" value="1" {{ metadata.sitemapExclude ? 'checked' : '' }}>
+                    Exclude this entry from XML sitemap
+                </label>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    var container = document.getElementById('{{ name }}-seo-container');
+    if (!container) return;
+
+    // Tab switcher
+    var tabBtns = container.querySelectorAll('.seo-tab-btn');
+    var tabContents = container.querySelectorAll('.seo-tab-content');
+
+    tabBtns.forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var target = this.getAttribute('data-tab');
+            tabBtns.forEach(function(b) { b.classList.remove('active'); });
+            tabContents.forEach(function(c) { c.classList.remove('active'); });
+            this.classList.add('active');
+            var activeContent = container.querySelector('[data-tab-content="' + target + '"]');
+            if (activeContent) activeContent.classList.add('active');
+        });
+    });
+
+    // Reactive counter and SERP preview updates
+    var titleInput = document.getElementById('{{ name }}-title');
+    var descInput = document.getElementById('{{ name }}-description');
+    var previewTitle = document.getElementById('{{ name }}-preview-title');
+    var previewDesc = document.getElementById('{{ name }}-preview-desc');
+    var titleCount = document.getElementById('{{ name }}-title-count');
+    var descCount = document.getElementById('{{ name }}-desc-count');
+
+    function updatePreview() {
+        if (titleInput && previewTitle) {
+            var val = titleInput.value.trim();
+            var len = val.length;
+            previewTitle.textContent = val || titleInput.placeholder || 'Page Title';
+            if (titleCount) {
+                titleCount.textContent = len + ' / 60';
+                titleCount.className = 'seo-counter ' + (len > 60 ? 'danger' : (len >= 30 ? 'optimal' : 'warning'));
+            }
+        }
+        if (descInput && previewDesc) {
+            var dVal = descInput.value.trim();
+            var dLen = dVal.length;
+            previewDesc.textContent = dVal || descInput.placeholder || 'Meta description preview...';
+            if (descCount) {
+                descCount.textContent = dLen + ' / 160';
+                descCount.className = 'seo-counter ' + (dLen > 160 ? 'danger' : (dLen >= 120 ? 'optimal' : 'warning'));
+            }
+        }
+    }
+
+    if (titleInput) titleInput.addEventListener('input', updatePreview);
+    if (descInput) descInput.addEventListener('input', updatePreview);
+    updatePreview();
+})();
+</script>

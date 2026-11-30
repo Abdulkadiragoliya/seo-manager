@@ -1,0 +1,70 @@
+{% extends "_layouts/cp" %}
+
+{% set title = "Short Links & Vanity URLs" %}
+{% set selectedSubnavItem = 'short-links' %}
+
+{% block actionButton %}
+    <a href="{{ cpUrl('seo-manager/short-links/new') }}" class="btn submit add icon">New Short Link</a>
+{% endblock %}
+
+{% block content %}
+    {% include "seo-manager/_includes/styles" %}
+
+    <div class="seo-card">
+        <form method="get" class="seo-actions-bar">
+            <input type="text" name="search" value="{{ search }}" class="seo-search-input" placeholder="Search slug or destination...">
+            <button type="submit" class="btn">Filter</button>
+        </form>
+
+        {% if links|length %}
+            <div class="seo-table-container">
+                <table class="seo-table">
+                    <thead>
+                        <tr>
+                            <th>Short URL</th>
+                            <th>Target Destination</th>
+                            <th>Status Code</th>
+                            <th>Total Hits</th>
+                            <th>Active</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for link in links %}
+                            <tr>
+                                <td>
+                                    <strong><code>/{{ prefix }}/{{ link.slug }}</code></strong>
+                                    {% if link.description %}
+                                        <div style="font-size: 11px; color: #64748b;">{{ link.description }}</div>
+                                    {% endif %}
+                                </td>
+                                <td><code>{{ link.destination }}</code></td>
+                                <td><span class="seo-badge seo-badge-info">{{ link.statusCode }}</span></td>
+                                <td><strong>{{ link.hitCount|number_format }}</strong></td>
+                                <td>
+                                    {% if link.enabled %}
+                                        <span class="seo-badge seo-badge-success">Active</span>
+                                    {% else %}
+                                        <span class="seo-badge seo-badge-neutral">Disabled</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div style="display: flex; gap: 6px;">
+                                        <a href="{{ cpUrl('seo-manager/short-links/' ~ link.id) }}" class="btn small">Edit</a>
+                                        <form method="post" action="{{ actionUrl('seo-manager/short-links/delete') }}" style="display: inline;" onsubmit="return confirm('Delete this short link?')">
+                                            {{ csrfInput() }}
+                                            <input type="hidden" name="id" value="{{ link.id }}">
+                                            <button type="submit" class="btn small delete">Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p style="color: #64748b; font-size: 13px;">No short links created yet.</p>
+        {% endif %}
+    </div>
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends "_layouts/cp" %}
+
+{% set title = "SEO Dashboard" %}
+{% set selectedSubnavItem = 'dashboard' %}
+
+{% block actionButton %}
+    <a href="{{ cpUrl('seo-manager/redirects/new') }}" class="btn submit add icon">New Redirect</a>
+{% endblock %}
+
+{% block content %}
+    {% include "seo-manager/_includes/styles" %}
+
+    <div class="seo-stats-grid">
+        <div class="seo-stat-card">
+            <span class="seo-stat-title">Total Redirects</span>
+            <div class="seo-stat-value">{{ metrics.total_redirects|number_format }}</div>
+            <div class="seo-stat-sub">{{ metrics.active_redirects }} active rules</div>
+        </div>
+
+        <div class="seo-stat-card">
+            <span class="seo-stat-title">Processed Hits</span>
+            <div class="seo-stat-value">{{ metrics.total_hits|number_format }}</div>
+            <div class="seo-stat-sub">Redirect requests fulfilled</div>
+        </div>
+
+        <div class="seo-stat-card">
+            <span class="seo-stat-title">Unresolved 404s</span>
+            <div class="seo-stat-value {{ metrics.unresolved_404s > 0 ? 'text-red' : '' }}">{{ metrics.unresolved_404s|number_format }}</div>
+            <div class="seo-stat-sub">
+                <a href="{{ cpUrl('seo-manager/not-found') }}">Review missing paths &rarr;</a>
+            </div>
+        </div>
+
+        <div class="seo-stat-card">
+            <span class="seo-stat-title">Chains & Loops</span>
+            <div class="seo-stat-value">{{ (metrics.chains_count + metrics.loops_count)|number_format }}</div>
+            <div class="seo-stat-sub">
+                <a href="{{ cpUrl('seo-manager/reports/chains') }}">{{ metrics.chains_count }} chains, {{ metrics.loops_count }} loops &rarr;</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="seo-card">
+        <h2 style="font-size: 16px; font-weight: 600; margin-bottom: 14px;">Top Performing Redirects</h2>
+        {% if topRedirects|length %}
+            <div class="seo-table-container">
+                <table class="seo-table">
+                    <thead>
+                        <tr>
+                            <th>Source URL</th>
+                            <th>Destination</th>
+                            <th>Status</th>
+                            <th>Hits</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in topRedirects %}
+                            <tr>
+                                <td><code>{{ r.source }}</code></td>
+                                <td><code>{{ r.destination }}</code></td>
+                                <td><span class="seo-badge seo-badge-success">{{ r.statusCode }}</span></td>
+                                <td><strong>{{ r.hitCount|number_format }}</strong></td>
+                                <td>
+                                    <a href="{{ cpUrl('seo-manager/redirects/' ~ r.id) }}" class="btn small">Edit</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p style="color: #64748b; font-size: 13px;">No redirect traffic recorded yet.</p>
+        {% endif %}
+    </div>
+
+    <div class="seo-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <h2 style="font-size: 16px; font-weight: 600; margin: 0;">Recent 404 Missing Requests</h2>
+            <a href="{{ cpUrl('seo-manager/not-found') }}" class="btn small">View All 404s</a>
+        </div>
+        {% if recent404s|length %}
+            <div class="seo-table-container">
+                <table class="seo-table">
+                    <thead>
+                        <tr>
+                            <th>Missing Path</th>
+                            <th>Hits</th>
+                            <th>Last Seen</th>
+                            <th>Quick Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in recent404s %}
+                            <tr>
+                                <td><code>{{ log.path }}</code></td>
+                                <td><span class="seo-badge seo-badge-warning">{{ log.hitCount }}</span></td>
+                                <td>{{ log.lastSeen }}</td>
+                                <td>
+                                    <a href="{{ cpUrl('seo-manager/redirects/new') }}?source={{ log.path|url_encode }}" class="btn small submit">Create Redirect</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p style="color: #64748b; font-size: 13px;">No unresolved 404 hits detected. Your site links are clean!</p>
+        {% endif %}
+    </div>
+{% endblock %}

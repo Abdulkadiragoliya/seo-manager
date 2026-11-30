@@ -1,0 +1,124 @@
+{% extends "_layouts/cp" %}
+
+{% set title = "Redirect Rules" %}
+{% set selectedSubnavItem = 'redirects' %}
+
+{% block actionButton %}
+    <a href="{{ cpUrl('seo-manager/redirects/new') }}" class="btn submit add icon">New Redirect</a>
+{% endblock %}
+
+{% block content %}
+    {% include "seo-manager/_includes/styles" %}
+
+    <div class="seo-card">
+        <form method="get" class="seo-actions-bar">
+            <input type="text" name="search" value="{{ search }}" class="seo-search-input" placeholder="Search source or destination...">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <select name="statusCode" onchange="this.form.submit()">
+                    <option value="">All Codes</option>
+                    <option value="301" {{ statusCode == '301' ? 'selected' : '' }}>301 Permanent</option>
+                    <option value="302" {{ statusCode == '302' ? 'selected' : '' }}>302 Temporary</option>
+                    <option value="307" {{ statusCode == '307' ? 'selected' : '' }}>307 Temporary</option>
+                    <option value="308" {{ statusCode == '308' ? 'selected' : '' }}>308 Permanent</option>
+                </select>
+
+                <select name="matchType" onchange="this.form.submit()">
+                    <option value="">All Types</option>
+                    <option value="exact" {{ matchType == 'exact' ? 'selected' : '' }}>Exact</option>
+                    <option value="regex" {{ matchType == 'regex' ? 'selected' : '' }}>Regex</option>
+                </select>
+
+                <select name="enabled" onchange="this.form.submit()">
+                    <option value="">All Statuses</option>
+                    <option value="1" {{ enabled == '1' ? 'selected' : '' }}>Active</option>
+                    <option value="0" {{ enabled == '0' ? 'selected' : '' }}>Disabled</option>
+                </select>
+
+                <button type="submit" class="btn">Filter</button>
+                <a href="{{ cpUrl('seo-manager/import-export') }}" class="btn">Import / Export CSV</a>
+            </div>
+        </form>
+
+        <form method="post" action="{{ actionUrl('seo-manager/redirects/bulk') }}">
+            {{ csrfInput() }}
+
+            {% if redirects|length %}
+                <div class="seo-table-container">
+                    <table class="seo-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 30px;"><input type="checkbox" id="selectAll"></th>
+                                <th>Source Path</th>
+                                <th>Destination</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th>Hits</th>
+                                <th>Active</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in redirects %}
+                                <tr>
+                                    <td><input type="checkbox" name="ids[]" value="{{ r.id }}" class="row-checkbox"></td>
+                                    <td>
+                                        <code>{{ r.source }}</code>
+                                        {% if r.description %}
+                                            <div style="font-size: 11px; color: #64748b;">{{ r.description }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td><code>{{ r.destination }}</code></td>
+                                    <td><span class="seo-badge seo-badge-neutral">{{ r.matchType }}</span></td>
+                                    <td><span class="seo-badge seo-badge-info">{{ r.statusCode }}</span></td>
+                                    <td><strong>{{ r.hitCount|number_format }}</strong></td>
+                                    <td>
+                                        {% if r.enabled %}
+                                            <span class="seo-badge seo-badge-success">Active</span>
+                                        {% else %}
+                                            <span class="seo-badge seo-badge-neutral">Disabled</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div style="display: flex; gap: 6px;">
+                                            <a href="{{ cpUrl('seo-manager/redirects/' ~ r.id) }}" class="btn small">Edit</a>
+                                            <button type="submit" formaction="{{ actionUrl('seo-manager/redirects/delete') }}" name="id" value="{{ r.id }}" class="btn small delete" onclick="return confirm('Delete this redirect?')">Delete</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; gap: 8px;">
+                        <select name="bulkAction">
+                            <option value="enable">Enable Selected</option>
+                            <option value="disable">Disable Selected</option>
+                            <option value="delete">Delete Selected</option>
+                        </select>
+                        <button type="submit" class="btn" onclick="return confirm('Apply bulk action to selected redirects?')">Apply</button>
+                    </div>
+
+                    <div style="font-size: 13px; color: #64748b;">
+                        Showing {{ redirects|length }} of {{ total }} redirects (Page {{ page }} of {{ totalPages }})
+                    </div>
+                </div>
+            {% else %}
+                <p style="color: #64748b; font-size: 13px;">No redirect rules match current filter criteria.</p>
+            {% endif %}
+        </form>
+    </div>
+
+    <script>
+    var selectAll = document.getElementById('selectAll');
+    if (selectAll) {
+        selectAll.addEventListener('change', function() {
+            var checkboxes = document.querySelectorAll('.row-checkbox');
+            for (var i = 0; i < checkboxes.length; i++) {
+                checkboxes[i].checked = selectAll.checked;
+            }
+        });
+    }
+    </script>
+{% endblock %}

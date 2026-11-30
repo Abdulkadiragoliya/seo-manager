@@ -1,0 +1,104 @@
+{% extends "_layouts/cp" %}
+
+{% set title = "404 Error Monitor" %}
+{% set selectedSubnavItem = 'not-found' %}
+
+{% block content %}
+    {% include "seo-manager/_includes/styles" %}
+
+    <div class="seo-card">
+        <form method="get" class="seo-actions-bar">
+            <input type="text" name="search" value="{{ search }}" class="seo-search-input" placeholder="Search missing paths or referrers...">
+            <div style="display: flex; gap: 8px;">
+                <select name="status" onchange="this.form.submit()">
+                    <option value="">All Statuses</option>
+                    <option value="unresolved" {{ status == 'unresolved' ? 'selected' : '' }}>Unresolved</option>
+                    <option value="resolved" {{ status == 'resolved' ? 'selected' : '' }}>Resolved</option>
+                    <option value="ignored" {{ status == 'ignored' ? 'selected' : '' }}>Ignored</option>
+                </select>
+                <button type="submit" class="btn">Filter</button>
+            </div>
+        </form>
+
+        <form method="post" action="{{ actionUrl('seo-manager/not-found/bulk') }}">
+            {{ csrfInput() }}
+
+            {% if logs|length %}
+                <div class="seo-table-container">
+                    <table class="seo-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 30px;"><input type="checkbox" id="selectAll"></th>
+                                <th>Missing Path</th>
+                                <th>Hits</th>
+                                <th>Referrer</th>
+                                <th>Last Seen</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in logs %}
+                                <tr>
+                                    <td><input type="checkbox" name="ids[]" value="{{ log.id }}" class="row-checkbox"></td>
+                                    <td><code>{{ log.path }}</code></td>
+                                    <td><strong>{{ log.hitCount }}</strong></td>
+                                    <td><span style="font-size: 11px; color: #64748b;">{{ log.referrer ?: 'Direct / Unknown' }}</span></td>
+                                    <td><span style="font-size: 12px;">{{ log.lastSeen ? log.lastSeen.format('Y-m-d H:i') : '' }}</span></td>
+                                    <td>
+                                        {% if log.status == 'unresolved' %}
+                                            <span class="seo-badge seo-badge-danger">Unresolved</span>
+                                        {% elseif log.status == 'resolved' %}
+                                            <span class="seo-badge seo-badge-success">Resolved</span>
+                                        {% else %}
+                                            <span class="seo-badge seo-badge-neutral">Ignored</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div style="display: flex; gap: 6px;">
+                                            <a href="{{ cpUrl('seo-manager/redirects/new') }}?source={{ log.path|url_encode }}" class="btn small submit">Create Redirect</a>
+                                            {% if log.status == 'unresolved' %}
+                                                <button type="submit" formaction="{{ actionUrl('seo-manager/not-found/mark-resolved') }}" name="id" value="{{ log.id }}" class="btn small">Resolve</button>
+                                                <button type="submit" formaction="{{ actionUrl('seo-manager/not-found/mark-ignored') }}" name="id" value="{{ log.id }}" class="btn small">Ignore</button>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; gap: 8px;">
+                        <select name="bulkAction">
+                            <option value="resolve">Mark Resolved</option>
+                            <option value="ignore">Mark Ignored</option>
+                            <option value="delete">Delete Selected</option>
+                        </select>
+                        <button type="submit" class="btn">Apply</button>
+                        <button type="submit" formaction="{{ actionUrl('seo-manager/not-found/clear') }}" class="btn delete" onclick="return confirm('Clear all unresolved 404 logs?')">Clear All Unresolved</button>
+                    </div>
+
+                    <div style="font-size: 13px; color: #64748b;">
+                        Showing {{ logs|length }} of {{ total }} logs (Page {{ page }} of {{ totalPages }})
+                    </div>
+                </div>
+            {% else %}
+                <p style="color: #64748b; font-size: 13px;">No 404 error logs recorded.</p>
+            {% endif %}
+        </form>
+    </div>
+
+    <script>
+    var selectAll = document.getElementById('selectAll');
+    if (selectAll) {
+        selectAll.addEventListener('change', function() {
+            var checkboxes = document.querySelectorAll('.row-checkbox');
+            for (var i = 0; i < checkboxes.length; i++) {
+                checkboxes[i].checked = selectAll.checked;
+            }
+        });
+    }
+    </script>
+{% endblock %}
